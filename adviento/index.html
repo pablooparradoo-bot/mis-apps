@@ -353,7 +353,7 @@ WIDGETS.tiktok=function(body){
   var again=el("button","btn ghost","Volver a mirar");again.type="button";
   function check(){
     fetch("extra.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
-      if(j&&j.tiktok){box.innerHTML="";var a=el("a","btn","Ver el vídeo");a.href=j.tiktok;a.target="_blank";a.rel="noopener";box.appendChild(a);}
+      if(j&&j.tiktok){box.innerHTML="";var a=el("a","btn","Verlo en TikTok");a.href=j.tiktok;a.target="_blank";a.rel="noopener";box.appendChild(a);}
       else {box.innerHTML="";box.appendChild(info);box.appendChild(again);}
     }).catch(function(){box.innerHTML="";box.appendChild(info);box.appendChild(again);});
   }
