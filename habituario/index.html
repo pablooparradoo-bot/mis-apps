@@ -4769,9 +4769,10 @@ function merge3(b,l,r){
 async function gh(path,opt){opt=opt||{};const r=await fetch("https://api.github.com/repos/"+SY.cfg.repo+path,{...opt,cache:"no-store",headers:{Authorization:"Bearer "+SY.cfg.token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{}),...(opt.headers||{})}});return r}
 function b64e(str){const by=new TextEncoder().encode(str);let s="";for(let i=0;i<by.length;i+=0x8000)s+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(s)}
 function b64d(b){const s=atob(b.replace(/\s/g,""));const by=new Uint8Array(s.length);for(let i=0;i<s.length;i++)by[i]=s.charCodeAt(i);return new TextDecoder().decode(by)}
-async function ghGet(path){const r=await gh("/contents/"+path);if(r.status===404)return{sha:null,data:null};if(!r.ok)throw await ghErr(r);const j=await r.json();
+const RC={};
+async function ghGet(path){const c=RC[path];const r=await gh("/contents/"+path,c&&c.etag?{headers:{"If-None-Match":c.etag}}:undefined);if(r.status===304&&c)return{sha:c.sha,data:JSON.parse(c.text),same:true};if(r.status===404)return{sha:null,data:null};if(!r.ok)throw await ghErr(r);const j=await r.json();
   let txt;if(j.content&&j.encoding==="base64")txt=b64d(j.content);else{const r2=await gh("/contents/"+path,{headers:{Accept:"application/vnd.github.raw+json"}});if(!r2.ok)throw await ghErr(r2);txt=await r2.text()}
-  return{sha:j.sha,data:txt?JSON.parse(txt):null,text:txt}}
+  const out={sha:j.sha,data:txt?JSON.parse(txt):null,text:txt};const et=r.headers.get("ETag");if(et&&txt)RC[path]={etag:et,sha:j.sha,text:txt};return out}
 async function ghPut(path,content,sha,msg){const r=await gh("/contents/"+path,{method:"PUT",body:JSON.stringify({message:msg||("Habituario · "+SY.cfg.dev),content:b64e(content),...(sha?{sha}:{})})});
   if(r.status===409||r.status===422){const e=new Error("conflicto");e.conflict=true;throw e}if(!r.ok)throw await ghErr(r);const j=await r.json();return j.content&&j.content.sha}
 async function ghErr(r){let m="";try{m=(await r.json()).message||""}catch(e){}const e=new Error(r.status===401?"La llave no es válida o ha caducado":r.status===403?"La llave no tiene permiso para esto"+(m?` (${m})`:""):r.status===404?"No encuentro el repositorio (¿nombre correcto y la llave tiene acceso?)":("GitHub respondió "+r.status+(m?": "+m:"")));e.status=r.status;return e}
@@ -4781,6 +4782,7 @@ async function syncNow(manual){if(!syOn())return;if(SY.busy){SY.again=true;retur
   SY.busy=true;SY.st="busy";setSync();
   try{for(let tries=0;tries<4;tries++){
       const R=await ghGet("data.json");const L=syData();const B=syGetBase();let M;
+      if(R.same&&B&&jeq(L,B)){SY.cfg.checked=new Date().toISOString();SY.st="ok";SY.err="";break}
       if(!R.data){M=L}
       else if(!B){if(localEmpty()||SY.cfg.take==="cloud")M=R.data;else if(SY.cfg.take==="merge")M=merge3({},L,R.data);else if(SY.cfg.take==="local")M=L;else{SY.ask=true;SY.st="ask";SY.busy=false;setSync();render();return}}
       else M=merge3(B,L,R.data);
@@ -4790,10 +4792,11 @@ async function syncNow(manual){if(!syOn())return;if(SY.busy){SY.again=true;retur
   catch(e){SY.st="err";SY.err=String(e.message||e);if(manual)toast(SY.err)}
   finally{SY.busy=false;setSync();if(S.view==="sync")render();if(SY.again){SY.again=false;syncSoon(1500)}}}
 function loadOposExtras(){}
-function syncSoon(ms){if(!syOn()||SY.applying)return;clearTimeout(SY.t);SY.t=setTimeout(()=>syncNow(),ms==null?4000:ms)}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncSoon(300)});
+function syncSoon(ms){if(!syOn()||SY.applying)return;clearTimeout(SY.t);SY.pend=true;SY.t=setTimeout(()=>{SY.pend=false;syncNow()},ms==null?1500:ms)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncSoon(200);else if(SY.pend){clearTimeout(SY.t);SY.pend=false;syncNow()}});
+window.addEventListener("pagehide",()=>{if(SY.pend){clearTimeout(SY.t);SY.pend=false;syncNow()}});
 window.addEventListener("online",()=>syncSoon(500));
-setInterval(()=>{if(document.visibilityState==="visible")syncSoon(0)},120000);
+setInterval(()=>{if(document.visibilityState==="visible"&&!SY.busy)syncSoon(0)},20000);
 function syAgo(){const l=SY.cfg.last;if(!l)return"";const m=Math.round((Date.now()-new Date(l))/6e4);return m<1?"ahora":m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`}
 async function syConnect(){const tok=((document.getElementById("syTok")||{}).value||"").trim();const repo=((document.getElementById("syRepo")||{}).value||"").trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/$/,"");
   if(!tok){toast("Pega la llave");return}if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast("El repositorio debe ser usuario/nombre");return}
@@ -4810,7 +4813,7 @@ function vSync(){const on=syOn();const c=SY.cfg;const newRepo="https://github.co
         <button class="btn primary" data-act="sy-take" data-k="merge">Combinar los dos (recomendado)</button><button class="btn" data-act="sy-take" data-k="cloud">Quedarme con lo de la nube</button><button class="btn" data-act="sy-take" data-k="local">Subir lo de este dispositivo</button></div>`:""}
       <div class="row"><button class="btn primary" data-act="sy-now" ${SY.busy?"disabled":""}>${ic("refresh-cw")} Sincronizar ahora</button><button class="btn" data-act="sy-copytok">Copiar la llave para otro dispositivo</button><button class="btn ghost danger-t" data-act="sy-off">Desconectar</button></div>
       <label class="setrow small"><span>Nombre de este dispositivo</span><input type="text" data-sydev value="${esc(c.dev)}" maxlength="24" style="max-width:150px"></label>
-      <p class="small muted" style="margin:0">Se sincroniza al abrir la app, al volver a ella y unos segundos después de cada cambio. Si cambias cosas en los dos a la vez, se combinan; solo si tocas exactamente lo mismo en los dos gana el último. Los PDF y el cronómetro en marcha se quedan en cada dispositivo.</p>`
+      <p class="small muted" style="margin:0">Se sincroniza al abrir la app, al volver a ella, segundo y medio después de cada cambio y, con la app abierta, cada 20 segundos. Si cambias cosas en los dos a la vez, se combinan; solo si tocas exactamente lo mismo en los dos gana el último. Los PDF y el cronómetro en marcha se quedan en cada dispositivo.</p>`
     :`<p class="small" style="margin:0">Tus datos se guardarán en un <b>repositorio privado de tu GitHub</b> que solo tú puedes ver. Cada dispositivo los descarga y sube con una llave personal. Hazlo una vez en el iPhone y otra en el iPad (desde el icono de la pantalla de inicio, no desde Safari).</p>
     <ol class="tsteps"><li><b>Crea el repositorio privado.</b><span>Ya va con el nombre y marcado como privado; solo pulsa «Create repository».</span><div class="row"><a class="btn" href="${newRepo}" target="_blank" rel="noopener">Crear habituario-datos ${ic("external-link")}</a></div></li>
       <li><b>Crea la llave.</b><span>En «Repository access» elige <i>Only select repositories</i> → <b>habituario-datos</b>. En permisos: <b>Contents</b>, <b>Workflows</b> y <b>Actions</b> en <i>Read and write</i> (los dos últimos son para los avisos). Pulsa «Generate token» y cópiala. Guárdala también en Notas o en tu llavero: la necesitarás en el iPad.</span><div class="row"><a class="btn" href="${tokUrl}" target="_blank" rel="noopener">Crear la llave ${ic("external-link")}</a></div></li>

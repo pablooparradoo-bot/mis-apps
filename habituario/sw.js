@@ -1,6 +1,6 @@
 /* Mi Habituario: funciona sin conexión y recibe avisos.
    La página se pide primero a la red (para recibir actualizaciones); las librerías y sonidos se guardan la primera vez que se usan. */
-const V = "habituario-v2.4.0";
+const V = "habituario-v2.4.1";
 const LIB = "habituario-lib-1";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png", "./vendor/morphdom.min.js"];
 
