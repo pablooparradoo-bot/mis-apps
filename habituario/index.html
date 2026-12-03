@@ -873,6 +873,7 @@ a.btn{text-decoration:none;display:inline-block}
 a.btn{color:inherit}a.btn.primary{color:var(--accent-ink)}
 .ag-seg{display:flex;overflow-x:auto;scrollbar-width:none}.ag-seg::-webkit-scrollbar{display:none}.ag-seg button{flex:1 0 auto;white-space:nowrap}
 
+.mkchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.mkchips::-webkit-scrollbar{display:none}.mkchips .chip{flex:none}.mkchips small{color:var(--ink-3);font-weight:500}
 /* calma */
 .calm-btn{background:var(--calm);color:var(--calm-ink);border-color:var(--calm)}
 .calm-btn:disabled{opacity:.4;cursor:default}
@@ -4342,6 +4343,11 @@ const mtBank=k=>MS.tq.bank.filter(x=>x.subj===k);
 const mtAvg=k=>{const l=mtLog(k).slice(-5);return l.length?l.reduce((a,x)=>a+x.n,0)/l.length:null};
 const mkList=k=>Object.values(MS.mcards).filter(c=>c&&c.id&&(!k||c.subj===k));
 const mkDue=k=>mkList(k).filter(c=>!c.due||c.due<=todayStr());
+const mkTema=c=>String(c.tema||"").trim().replace(/\s+/g," ");
+const mkTk=c=>mkTema(c).toLowerCase()||"__none";
+const mkFil=l=>MT.kfil?l.filter(c=>mkTk(c)===MT.kfil):l;
+function mkTemas(all){const m={};all.forEach(c=>{const k=mkTk(c);if(!m[k])m[k]={k,l:k==="__none"?"Sin tema":mkTema(c),n:0,d:0};m[k].n++;if(!c.due||c.due<=todayStr())m[k].d++});
+  return Object.values(m).sort((a,b)=>a.k==="__none"?1:b.k==="__none"?-1:a.l.localeCompare(b.l,"es",{numeric:true}))}
 function mtPrompt(){const s=subjOf(mtSubj());const tm=MT.tema.trim();const n=MS.tq.n||20;const no=mtOpts();
   return`Hazme un test de ${n} preguntas tipo test con ${no} opciones de respuesta cada una (${"abcd".slice(0,no).split("").join(", ")}) y solo una correcta de la asignatura «${s.name||s.short}» del Máster de Profesorado${tm?`, sobre: ${tm}`:""}. Usa única y exclusivamente los apuntes y materiales de ESTA asignatura; no mezcles contenidos ni conceptos de otras asignaturas. Que se parezcan a las de un examen real: variadas, sin ambigüedades y con distractores creíbles. Escríbelo EXACTAMENTE con este formato, para pegarlo en mi app (una línea en blanco entre preguntas):
 
@@ -4422,12 +4428,16 @@ function vMCards(){const k=mtSubj();const s=subjOf(k);const ses=MT.ses;const t=t
       <div class="fc-card"><p class="fc-q">${esc(c.q)}</p>${ses.show?`<hr><p class="fc-a">${esc(c.a)}</p>`:""}</div>
       ${ses.show?`<div class="fc-r">${[["Otra vez","var(--danger)"],["Difícil","#A9845C"],["Bien","var(--good)"],["Fácil","var(--ink)"]].map(([l,col],g)=>{return`<button style="--c:${col}" data-act="mk-rate" data-g="${g}"><b>${l}</b><small>${cardLbl(c,g)}</small></button>`}).join("")}</div>`
         :`<button class="btn primary big-up" style="max-width:none" data-act="mk-show">Mostrar respuesta</button>`}</section>`}
-  const all=mkList(k);const due=mkDue(k);const byT={};all.forEach(c=>{const g=c.tema||"";(byT[g]=byT[g]||[]).push(c)});
+  const allS=mkList(k);const temas=mkTemas(allS);if(MT.kfil&&!temas.some(x=>x.k===MT.kfil))MT.kfil="";
+  const all=mkFil(allS);const due=all.filter(c=>!c.due||c.due<=t);const byT={};all.forEach(c=>{const g=mkTema(c);(byT[g]=byT[g]||[]).push(c)});const tl=MT.kfil?(temas.find(x=>x.k===MT.kfil)||{}).l:"";
   const rev7=[...Array(7)].map((_,i)=>(MS.mcrev[addDays(t,i-6)]||{})[k]||0).reduce((a,b)=>a+b,0);
   return`<section class="sheet" style="display:flex;flex-direction:column;gap:10px"><div><div class="lbl">Tarjetas por asignatura</div><h2 class="sec">Elige asignatura</h2></div>${mtPicker("cards")}
     <p class="small muted" style="margin:0">La cifra son las tarjetas que tocan hoy. Se repasan siempre de una sola asignatura.</p></section>
   <section class="sheet ev-card" style="--c:${s.color}">
-    <div class="spread"><div><div class="lbl">${esc(s.short)}</div><h2 class="sec">${all.length?(due.length?`${due.length} para repasar hoy`:"Al día ✓"):"Sin tarjetas todavía"}</h2></div><button class="btn primary" data-act="mk-start" ${due.length?"":"disabled"}>Repasar${due.length?` (${Math.min(due.length,50)})`:""}</button></div>
+    <div class="spread"><div><div class="lbl">${esc(s.short)}${tl?` · ${esc(tl)}`:""}</div><h2 class="sec">${all.length?(due.length?`${due.length} para repasar hoy`:"Al día ✓"):"Sin tarjetas todavía"}</h2></div><button class="btn primary" data-act="mk-start" ${due.length?"":"disabled"}>Repasar${due.length?` (${Math.min(due.length,50)})`:""}</button></div>
+    ${temas.length>1||(temas.length===1&&temas[0].k!=="__none")?`<div class="lbl">Filtrar por tema</div><div class="chips mkchips">${[{k:"",l:"Todos",n:allS.length,d:allS.filter(c=>!c.due||c.due<=t).length},...temas].map(x=>`<button class="chip" data-act="mk-fil" data-k="${esc(x.k)}" aria-pressed="${MT.kfil===x.k}">${esc(x.l)} <small>${x.d?x.d+" hoy · ":""}${x.n}</small></button>`).join("")}</div>`:""}
+    ${MT.kfil&&all.length?`<div class="row"><button class="btn" data-act="mk-startall">${ic("layers")} Repasar todo «${esc(tl)}» (${Math.min(all.length,80)})</button></div><p class="small muted" style="margin:0">«Repasar todo» te enseña también las que aún no tocan, útil antes del examen.</p>`:""}
+    ${MT.kfil==="__none"&&all.length?`<form class="row" data-form="mk-assign"><input type="text" id="mkAsg" placeholder="Tema 3" style="max-width:160px" aria-label="Tema"><button class="btn">Poner este tema a las ${all.length}</button></form>`:""}
     ${all.length?`<div class="kpis"><div class="kpi"><div class="lbl">Tarjetas</div><div class="v">${all.length}</div></div><div class="kpi"><div class="lbl">Repasadas 7 días</div><div class="v">${rev7}</div></div><div class="kpi"><div class="lbl">Dominadas</div><div class="v">${all.filter(c=>(c.iv||0)>=21).length}</div><div class="small muted">intervalo ≥ 21 días</div></div></div>`:""}
     <label class="setrow small"><span>Tema o unidad de las nuevas</span><input type="text" data-mktema value="${esc(MT.ktema)}" placeholder="Tema 2 (opcional)" style="max-width:180px"></label>
     <div class="row"><button class="btn" data-act="mk-form">${MT.form?"Cerrar":"+ Nueva tarjeta"}</button><button class="btn" data-act="mk-imp">${MT.imp?"Cerrar":"Importar o generar"}</button></div>
@@ -4436,7 +4446,7 @@ function vMCards(){const k=mtSubj();const s=subjOf(k);const ses=MT.ses;const t=t
       <div class="row"><button class="btn" data-act="mk-copy">Copiar instrucción</button><a class="btn primary" href="https://claude.ai/new?q=${encodeURIComponent(mkPrompt())}" target="_blank" rel="noopener">Abrir Claude ↗</a></div>
       <textarea class="ta" rows="5" id="mkImp" placeholder="¿Qué es la zona de desarrollo próximo? | La distancia entre lo que el alumno hace solo y lo que logra con ayuda (Vygotski)"></textarea>
       <div class="row"><button class="btn primary" data-act="mk-doimp">Importar a ${esc(s.short)}</button>${aiOn()?`<button class="btn" data-act="mk-gen" ${MT.busy?"disabled":""}>${MT.busy?"Generando…":`${ic("sparkles")} Generar tarjetas desde este texto`}</button>`:""}</div></div>`:""}
-    ${all.length?`<details class="rw"><summary><span><b>Ver las tarjetas de ${esc(s.short)}</b><small>${all.length} tarjetas</small></span></summary>${Object.keys(byT).sort().map(g=>`<div class="lbl" style="margin-top:8px">${g?esc(g):"Sin tema"}</div>${byT[g].map(c=>`<div class="kc"><span><b>${esc(c.q)}</b><small>${esc(c.a)}</small></span><em>${c.due&&c.due>t?relDay(c.due):"hoy"}</em><button class="icon-btn" data-act="mk-del" data-id="${c.id}" aria-label="Borrar tarjeta">×</button></div>`).join("")}`).join("")}</details>`
+    ${all.length?`<details class="rw"><summary><span><b>Ver las tarjetas${tl?` de «${esc(tl)}»`:` de ${esc(s.short)}`}</b><small>${all.length} tarjetas</small></span></summary>${Object.keys(byT).sort().map(g=>`<div class="lbl" style="margin-top:8px">${g?esc(g):"Sin tema"}</div>${byT[g].map(c=>`<div class="kc"><span><b>${esc(c.q)}</b><small>${esc(c.a)}</small></span><em>${c.due&&c.due>t?relDay(c.due):"hoy"}</em><button class="icon-btn" data-act="mk-del" data-id="${c.id}" aria-label="Borrar tarjeta">×</button></div>`).join("")}`).join("")}</details>`
       :`<p class="small muted" style="margin:0">Cada tarjeta vuelve justo antes de que la olvides: si la sabes, tarda más en volver; si fallas, vuelve hoy.</p>`}
   </section>`}
 async function mkGen(txt){if(!aiOn()||MT.busy||!txt.trim())return;const k=mtSubj();const s=subjOf(k);MT.busy=true;render();
@@ -4447,7 +4457,7 @@ ${txt.slice(0,40000)}`,{cache:false});const l=(r&&r.cards||[]).filter(c=>c&&c.q&
     MT.busy=false;if(l.length){mkAdd(l,k,MT.ktema.trim());MT.imp=false;toast(`${l.length} tarjetas creadas en ${s.short}`)}else toast("No se pudieron crear tarjetas");render()}
   catch(e){MT.busy=false;toast("No se pudieron generar las tarjetas");render()}}
 function mtAction(a,b){const k=mtSubj();switch(a){
-  case"mt-subj":MS.tq.subj=b.dataset.k;MT.paste="";MT.form=false;MT.imp=false;saveLocal(true);render();break;
+  case"mt-subj":MS.tq.subj=b.dataset.k;MT.paste="";MT.form=false;MT.imp=false;MT.kfil="";saveLocal(true);render();break;
   case"mt-copy":copyTxt(mtPrompt());break;
   case"mt-clip":(async()=>{try{const x=await navigator.clipboard.readText();if(x){MT.paste=x;render()}}catch(e){toast("Mantén pulsado el recuadro y elige Pegar")}})();break;
   case"mt-start":{const r=parseTest(MT.paste);if(!r.ok.length){toast("No encuentro preguntas con respuesta. Revisa el formato.");break}if(r.bad)toast(`${r.ok.length} preguntas listas (${r.bad} sin respuesta clara, se omiten)`);MT.paste="";mtStart(r.ok,"test",k,MT.tema.trim());break}
@@ -4462,7 +4472,10 @@ function mtAction(a,b){const k=mtSubj();switch(a){
     if(l.length)mkAdd(l,r.subj,r.tema||(fails[0].tema?"Tema "+fails[0].tema:""));toast(l.length?`${l.length} tarjetas creadas en ${subjOf(r.subj).short}`:"Ya estaban en tus tarjetas");break}
   case"mt-dellog":if(!confirmSoft(b,"¿Borrar esta nota?"))break;MS.tq.log=MS.tq.log.filter(x=>x.id!==b.dataset.id);saveLocal();render();break;
   case"mt-alllog":MT.allLog=!MT.allLog;render();break;
-  case"mk-start":{const ids=mkDue(k).sort((x,y)=>(x.due||"")<(y.due||"")?-1:1).slice(0,50).map(c=>c.id);if(!ids.length)break;MT.ses={ids,i:0,show:false};render();window.scrollTo({top:0,behavior:"smooth"});break}
+  case"mk-fil":{const prev=MT.kfil;MT.kfil=b.dataset.k;const lbl=(mkTemas(mkList(k)).find(x=>x.k===MT.kfil)||{}).l||"";
+    if(!MT.ktema.trim()||MT.ktema.trim().toLowerCase()===prev)MT.ktema=MT.kfil&&MT.kfil!=="__none"?lbl:"";render();break}
+  case"mk-startall":{const ids=mkFil(mkList(k)).sort((x,y)=>(x.due||"")<(y.due||"")?-1:1).slice(0,80).map(c=>c.id);if(!ids.length)break;needLib("fsrs").catch(()=>{});MT.ses={ids,i:0,show:false};render();window.scrollTo({top:0,behavior:"smooth"});break}
+  case"mk-start":{needLib("fsrs").catch(()=>{});const ids=mkFil(mkDue(k)).sort((x,y)=>(x.due||"")<(y.due||"")?-1:1).slice(0,50).map(c=>c.id);if(!ids.length)break;MT.ses={ids,i:0,show:false};render();window.scrollTo({top:0,behavior:"smooth"});break}
   case"mk-show":MT.ses.show=true;render();break;
   case"mk-rate":{const s=MT.ses;const c=MS.mcards[s.ids[s.i]];const g=+b.dataset.g;fsrsApply(c,g);
     const t=todayStr();const d=MS.mcrev[t]||(MS.mcrev[t]={});d[c.subj]=(d[c.subj]||0)+1;saveLocal();if(g===0)s.ids.push(c.id);s.i++;s.show=false;if(s.i>=s.ids.length){MT.ses=null;toast("¡Repaso terminado!")}render();break}
@@ -4480,6 +4493,8 @@ document.addEventListener("input",e=>{const t=e.target;
   else if(t.matches("[data-mtgen]"))MT.genTxt=t.value;
   else if(t.matches("[data-mktema]"))MT.ktema=t.value});
 document.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-mtcfg]")){MS.tq[t.dataset.mtcfg]=+t.value;saveLocal(true);render()}else if(t.matches("[data-mktema]"))render()});
+document.addEventListener("submit",e=>{const f=e.target.closest("form[data-form='mk-assign']");if(!f)return;e.preventDefault();e.stopImmediatePropagation();const v=((document.getElementById("mkAsg")||{}).value||"").trim();if(!v){toast("Escribe el tema");return}
+  const l=mkFil(mkList(mtSubj()));l.forEach(c=>c.tema=v);MT.kfil=v.toLowerCase().replace(/\s+/g," ");saveLocal();render();toast(`${l.length} tarjetas pasadas a «${v}»`)},true);
 document.addEventListener("submit",e=>{const f=e.target.closest("form[data-form='mk-add']");if(!f)return;e.preventDefault();e.stopImmediatePropagation();const q=((document.getElementById("mkQ")||{}).value||"").trim(),a=((document.getElementById("mkA")||{}).value||"").trim();if(!q||!a){toast("Escribe pregunta y respuesta");return}mkAdd([{q,a}],mtSubj(),MT.ktema.trim());render();toast("Tarjeta guardada");setTimeout(()=>{const x=document.getElementById("mkQ");if(x)x.focus()},40)},true);
 
 /* ================= v2.4: librerías, pintado, transiciones ================= */
