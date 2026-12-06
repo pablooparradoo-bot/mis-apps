@@ -54,6 +54,14 @@ dialog::backdrop{background:rgba(10,7,30,.8)}
 .it .fr{padding:10px 14px 0;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:11px;letter-spacing:.06em;color:#B83A78}
 .it video{display:block;width:100%;max-height:70vh;background:#000;margin-top:8px}
 .it .msg{padding:8px 14px 14px;font-size:16px;line-height:1.5;white-space:pre-line}
+.it .pg{display:block;width:100%;margin-top:8px;border-top:1px solid #EEE6D6;cursor:zoom-in}
+.it .hint{padding:6px 14px 12px;font-size:12px;color:#6A6158}
+#zoom{position:fixed;inset:0;z-index:20;background:#0E0A24;overflow:auto;-webkit-overflow-scrolling:touch;display:none}
+#zoom.on{display:block}
+#zoom img{display:block;width:100%;max-width:none;background:#fff;cursor:zoom-in}
+#zoom.big img{width:180%;cursor:zoom-out}
+#zoom .zh{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(14,10,36,.85);color:#FFF8F0;font-size:13px;white-space:nowrap;pointer-events:none}
+#zoom .close{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px}
 .it .ld{padding:28px 14px;text-align:center;font-size:14px;color:#6A6158}
 .close{position:absolute;z-index:2;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--blanco);box-shadow:0 2px 8px rgba(0,0,0,.15);display:grid;place-items:center;cursor:pointer;color:var(--tinta)}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;max-width:min(92vw,420px);padding:12px 16px;border-radius:14px;background:var(--arena);color:var(--tinta);font-size:14px;font-weight:600;text-align:center;transition:.3s;pointer-events:none;z-index:9}
@@ -75,12 +83,14 @@ dialog::backdrop{background:rgba(10,7,30,.8)}
     <div class="hd"><div class="k" id="dk" style="color:#6A6158"></div><h2 id="dt"></h2><p class="in" id="di"></p></div>
     <div class="items" id="items"></div>
   </div>
+  <div id="zoom"><button class="close" id="zc" type="button" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img id="zi" alt=""><div class="zh">Toca la carta para ampliarla más</div></div>
 </dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){
 "use strict";
-var PAYLOAD="FU0aAQAAAFEXEhVlXktOARxPEQFPBkMSU+6cU04MBg4YAxoaSEBWAxF/GwwbDlQVCh1ZVxdcRFdOGxZPBQcGFl9XF0VQEgkdEg0VFgBTTF5QQhFCDx0STwAbQVNuU1NMEVoBHRJPBxdPEk9AUg1EXE4fEgwfUgEGSERYFxFGCwFTHxURBhZDUV5MHRIfGhZPGRcdFk5XF0FQEh4KHQ5aUENTD0JWTlpBTFVTNA9QARJAVxUXERAiAABPFRAaFkFdRA8dEkwOB01OUl5EFAQCGQUCXl9DX0ReT1FEXENfXhBUT1FNWFJNGllXWl4TCE40CE0SAAAeDwgXDxMeTk0FBhAXAFEXEhVbHlAKDBcLRURaR0wDABUBHAwGHU0JXk8ID1RFQlwQVE9RTVhSTQVEVlJCEwhOTQVATEsMSh8FARwEVl5WR11aEAYdD09qUB0SFU0dDhkXTUkNEHtCQhIeDgMGB1BDUw9TQw8LEl9YSllBRlhFHQIHHQEeTk0aAQAAAFEXEhUPHRJMBgcKGQFNSQ1pTA9XQAECUVVUUE1fDRBBRFVXAU1JT1YEQEUdAQQZCFAKWRFdRRYNXU9bWQ9MbxNDUxRWHA4eSBANDRN+ARxTHwYbAhxeEBsNE1MaTUlPRUVWRRgHBh8BAl5fQ0NUUAYdWUBYDwsSTE1fT1YbGxZAQRUXEWkzEl9PD1ABEkBXFRcRECIOAE8VHwYUTEEVAREQDxtRVVRDWEobBwIZCQJeX0NfWFJNGkNGRUITCE5NUUNUUAYHSF9EDwsSNTIOQ1QJTR1MX1IPCxJMOxwdBhcBBw8eFw9QRkxVU15DS1lGGAoDHQECXl9fT1YbAQdfXRUXERBMQ1NNHQYKHl4QDQ1qbxNDUxRWHA4eSBANDRN/DxwQAAATHFEBEhVMRRBUT0JYTURaRR8CBx0BAl5DU00dHBsBQhANDRMQQk9RBgAXAgAPCBd2bE9CTwhNGhMCFg8IFw99XR1PPQ4CFx0cXhAbDRNTGk1JT0VFVkUYBAIbAQJeX0NDVFAGHVlAWA8LEkxNX09WGxsWQEEVFxFpMxJfTw9QARJAVxUXERAoDh4GGBsOU0lXF31QUAIAUUNUUA4HDwgXHAYLWFpFVkZCX0MdAhsNE1sAGwEAVkhPUQ8eFw9YRgsCAE1OUjQuUB4XVhNcDwIWTU5STTJDRlhDWF1OIhIMHBMLHA8eFw9QRkxVU15DS1lGGgAPHQECXl9fT1YbAQdfXRUXERBMQ1NNHQYKHl4QDQ1qbxMyDg==", KEY="nosotros-27-12", PREV_HASH="d05775f4a80dfdb389759cb8018d4cded1c6e8f7189e554e06601d521fdc7518";
+var PAYLOAD="FU0aAQAAAFEXEhVlXktOARxPEQFPBkMSU+6cU04MBg4YAxoaSEBWAxF/GwwbDlQVCh1ZVxdcRFdOGxZPBQcGFl9XF0VQEgkdEg0VFgBTTF5QQhFCDx0STwAbQVNuU1NMEVoBHRJPBxdPEk9AUg1EXE4fEgwfUgEGSERYFxFGCwFTHxURBhZDUV5MHRIfGhZPGRcdFk5XF0FQEh4KHQ5aUENTD0JWTlpBTFVTNA9QARJAVxUXERAiAABPFRAaFkFdRA8dEkwOB01OUl5EFAQCGQUCXl9DX0ReT1FEXENfXhBUT1FNWFJNGllXWl4TCE40CE0SAAAeDwgXDxMeTk0FBhAXAFEXEhVbHlAKDBcLRURaR0wDABUBHAwGHU0JXk8ID1RFQlwQVE9RTVhSTQVEVlJCEwhOTQVATEsMSh8FARwEVl5WR11aEAYdD09qUB0SFU0dDhkXTUkNEHtCQhIeDgMGB1BDUw9TQw8LEl9YSllBRlhFHQIHHQEeTk0aAQAAAFEXEhUPHRJMBgcKGQFNSQ1pTA9XQAECUVVUUE1fDRBBRFVXAU1JT1YEQEUdAQQZCFAKWRFdRRYNXU9bWQ9MbxNDUxRWHA4eSBANDRN+ARxTHwYbAhxeEBsNE1MaTUlPRUVWRRgHBh8BAl5fQ0NUUAYdWUBYDwsSTE1fT1YbGxZAQRUXEWkVTRUdGx9NSQ0QY1gRQhwGHgBUOBofRBAbDRNCDwgWHFZITygPRBgaUgMMWBEJRxNdQUgLBANTWwBNLhJYUhRRS0BYQBMITk0nGlQCHRpAUxdhRFGtwhJNWFJNA0xVUl4TCE40URlbS11LHgYBGgUFVg5FVkRcDRpDEBsNE0RBWhBYRUQLQx5TAB1UUQtBEQYaUDIOcE8bDUoQAA4eClZIT1FhU0QNUF8HCBIcVAtPEkBbUEJCEEJPUQ4AUFVTHAUOGwQHWldDX0RCX18NEF5DRUABTUlPVlBDUw9bQ0hcQUxVUzQPUAkBQl8VFxEQTENTTQIbCxZCEA0NE0RBVkdZFRRdR0tQVU8CClpBEQYaUBJfDUkVS0NdA01JT1Y/rMBDW1RMEx5OTQMOExccURcSbA9HHVZZFwxCQQtDGgRSFAUDQA0aAVZeT1FbHQMfCVBZCxINREZWS0wCGU9YXEwyDkNUCU0VX11aDwsSTE1fT1YCDhRIQRUXEWlMGVwLFxcLQkxRVRQGAQ0JQEEWGwFRcE9qUB0SFU0dDhkXTUkNEGNCQ0ALAQdNWFJNElkQDQ0ABVdZRlpMRl9DHQIHAREQBwEHHRtQVVMPEBsNE1saCh4cVkhPKHBPGw1KEAAOHgpWSE9RYFNETl5GDxxRQ1RQDgcPCBccBgtYWkVdREJfQx0CGw0TWwAbAQBWSE9RDx4XD1hGCwIATU5SNC5QHhdWE1wPAhZNTlJNP0JBF2NQRAsdHBxWXk9RTEYVFxEDWVZFWkJHWUMdAgcdHRJMBh0bBh1NSQ0QFQEREAcbFgIHUFVTdm9KARFJTAESAhFQVVMPdFZAWF4HDlMLEVI/Ek9eWA8dEkwOB01OUl5EFAQCGwgAXl9DX0ReT1FEXENfXhBUT1FNWFJNGllXWl4TCE40LhJYUhRRQ1NaSBMITk0yAQAdARpCEnpMUloPCxxNWFJNElkQDQ0ABVdZRlhGSl9DHQIHAREQBwEHHRtQVVMPEBsNE1saCh4cVkhPKHBPalA=", KEY="nosotros-27-12", PREV_HASH="d05775f4a80dfdb389759cb8018d4cded1c6e8f7189e554e06601d521fdc7518";
 var COLS=["#FF8FC7","#E9C25A","#9FD8C3","#B7A9E0","#FFB38F","#BFE3F7","#F6E7C8"];
 function dec(b64){var bin=atob(b64),o=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)o[i]=bin.charCodeAt(i)^KEY.charCodeAt(i%KEY.length);return JSON.parse(new TextDecoder().decode(o));}
 var D=dec(PAYLOAD), offset=0, sim=null, isPrev=false, opened={};
@@ -129,7 +139,7 @@ function tick(){
 var dlg=document.getElementById("dlg"), urls=[];
 function closeD(){dlg.close();}
 document.getElementById("cl").addEventListener("click",closeD);
-dlg.addEventListener("close",function(){Array.prototype.forEach.call(document.querySelectorAll("#items video"),function(v){v.pause();});});
+dlg.addEventListener("close",function(){zm.classList.remove("on");Array.prototype.forEach.call(document.querySelectorAll("#items video"),function(v){v.pause();});});
 function tap(i){
   var p=D.packs[i];
   if(now()>=p.at&&!p.items.length){toast("Este pack todavía se está preparando. Vuelve en un ratito.");return;}
@@ -142,6 +152,7 @@ function tap(i){
   p.items.forEach(function(it){
     var c=el("div","it");c.appendChild(el("div","fr",(it.from||"").toUpperCase()));
     if(it.video){var ld=el("div","ld","Cargando el vídeo…");c.appendChild(ld);loadVideo(it.video,c,ld,it.poster);}
+    if(it.pages){var ld2=el("div","ld","Cargando la carta…");c.appendChild(ld2);loadPages(it.pages,c,ld2);}
     if(it.text)c.appendChild(el("div","msg",it.text));
     box.appendChild(c);
   });
@@ -149,6 +160,15 @@ function tap(i){
   document.getElementById("card").scrollTop=0;
 }
 var cache={};
+function blobOf(src,type){if(cache[src])return Promise.resolve(cache[src]);return fetch(src).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(buf){
+  var a=new Uint8Array(buf),k=KEY,L=k.length,kb=new Uint8Array(L);for(var j=0;j<L;j++)kb[j]=k.charCodeAt(j);
+  for(var i=0;i<a.length;i++)a[i]^=kb[i%L];return cache[src]=URL.createObjectURL(new Blob([a],{type:type}));});}
+function loadPages(pages,c,ld){Promise.all(pages.map(function(s){return blobOf(s,"image/jpeg");})).then(function(us){
+  us.forEach(function(u,n){var im=document.createElement("img");im.className="pg";im.src=u;im.alt="Carta, página "+(n+1);im.addEventListener("click",function(){zoom(u);});c.insertBefore(im,ld);});
+  ld.className="hint";ld.textContent="Toca la carta para verla en grande.";}).catch(function(){ld.textContent="No se ha podido cargar. Prueba a cerrar y abrir de nuevo.";});}
+var zm=document.getElementById("zoom");function zoom(u){document.getElementById("zi").src=u;zm.classList.remove("big");zm.classList.add("on");zm.scrollTop=0;zm.scrollLeft=0;}
+document.getElementById("zi").addEventListener("click",function(e){var big=zm.classList.toggle("big");var r=this.getBoundingClientRect();if(big){zm.scrollLeft=Math.max(0,(e.clientX-r.left)*0.8-innerWidth/2+e.clientX*0);zm.scrollTop=zm.scrollTop+(e.clientY-r.top)*0.8;}zm.querySelector(".zh").textContent=big?"Toca otra vez para reducir":"Toca la carta para ampliarla más";});
+document.getElementById("zc").addEventListener("click",function(){zm.classList.remove("on");});
 function loadVideo(src,c,ld){
   (cache[src]?Promise.resolve(cache[src]):fetch(src).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(buf){
     var a=new Uint8Array(buf),k=KEY,L=k.length,kb=new Uint8Array(L);for(var j=0;j<L;j++)kb[j]=k.charCodeAt(j);
