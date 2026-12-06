@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Los que te quieren</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#191339">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Para Ale">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../adviento/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--noche:#191339;--noche2:#241D4D;--rosa:#FF8FC7;--oro:#E9C25A;--arena:#F6E7C8;--blanco:#FFF8F0;--lila:#C9C3E6;--tinta:#16112E}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--noche);color:var(--blanco);font-family:Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:640px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+.k{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:var(--lila)}
+h1{margin:8px 0 10px;font-family:Unbounded,sans-serif;font-weight:900;font-size:clamp(30px,8.5vw,46px);line-height:1.03}
+h1 em{font-style:normal;color:var(--rosa)}
+.sub{margin:0 0 22px;font-size:16px;line-height:1.5;color:#E4DFF5}
+.pv{display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:#3A2A10;border:1px dashed var(--oro);color:var(--arena);font-size:12px;line-height:1.4}
+.pv.on{display:block}
+.list{display:flex;flex-direction:column;gap:12px}
+.pack{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:84px;padding:14px 16px;border:0;border-radius:18px;background:var(--noche2);box-shadow:inset 0 0 0 1px #3B3470;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pack .ic{flex:0 0 52px;height:52px;border-radius:50%;display:grid;place-items:center;font-family:Unbounded,sans-serif;font-weight:900;font-size:20px;color:var(--tinta)}
+.pack .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pack .nm{font-family:Unbounded,sans-serif;font-weight:700;font-size:17px;line-height:1.15}
+.pack .st{font-size:13px;color:var(--lila)}
+.pack .st b{font-family:'JetBrains Mono',monospace;color:var(--oro);font-variant-numeric:tabular-nums}
+.pack.locked{opacity:.75}
+.pack.ready{box-shadow:inset 0 0 0 2px var(--oro);animation:glow 1.8s ease-in-out infinite}
+.pack.ready .st{color:var(--oro);font-weight:700}
+@keyframes glow{50%{box-shadow:inset 0 0 0 2px var(--oro),0 0 0 6px rgba(233,194,90,.3)}}
+.pack svg.lk{flex:0 0 22px}
+footer{margin-top:28px;text-align:center;font-size:13px;line-height:1.5;color:var(--lila)}
+footer b{color:var(--rosa)}
+dialog{border:0;padding:0;background:transparent;color:inherit;width:100%;max-width:min(96vw,560px);max-height:92vh}
+dialog::backdrop{background:rgba(10,7,30,.8)}
+.card{position:relative;border-radius:20px;background:var(--arena);color:var(--tinta);max-height:92vh;overflow-y:auto}
+.card .hd{padding:22px 20px 10px}
+.card h2{margin:4px 0 6px;font-family:Unbounded,sans-serif;font-weight:900;font-size:clamp(22px,6.5vw,30px);line-height:1.08}
+.card .in{margin:0;font-size:16px;line-height:1.5}
+.items{display:flex;flex-direction:column;gap:16px;padding:10px 16px 24px}
+.it{border-radius:16px;background:#FFFFFF;box-shadow:0 4px 14px rgba(22,17,46,.12);overflow:hidden}
+.it .fr{padding:10px 14px 0;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:11px;letter-spacing:.06em;color:#B83A78}
+.it video{display:block;width:100%;max-height:70vh;background:#000;margin-top:8px}
+.it .msg{padding:8px 14px 14px;font-size:16px;line-height:1.5;white-space:pre-line}
+.it .ld{padding:28px 14px;text-align:center;font-size:14px;color:#6A6158}
+.close{position:absolute;z-index:2;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--blanco);box-shadow:0 2px 8px rgba(0,0,0,.15);display:grid;place-items:center;cursor:pointer;color:var(--tinta)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;max-width:min(92vw,420px);padding:12px 16px;border-radius:14px;background:var(--arena);color:var(--tinta);font-size:14px;font-weight:600;text-align:center;transition:.3s;pointer-events:none;z-index:9}
+.toast.on{transform:translate(-50%,0);opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="pv" id="pv"></div>
+  <div class="k">6 DE DICIEMBRE · PARA ALE &lt;3</div>
+  <h1>Los que <em>te quieren</em></h1>
+  <p class="sub" id="sub"></p>
+  <main class="list" id="list" aria-label="Packs de mensajes"></main>
+  <footer>Recopilado con mucho cariño por <b>Pablo</b>,<br>y grabado por todos ellos.</footer>
+</div>
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="card" id="card">
+    <button class="close" id="cl" type="button" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="hd"><div class="k" id="dk" style="color:#6A6158"></div><h2 id="dt"></h2><p class="in" id="di"></p></div>
+    <div class="items" id="items"></div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+"use strict";
+var PAYLOAD="FU0aAQAAAFEXEhVlXktOARxPEQFPBkMSU+6cU04MBg4YAxoaSEBWAxF/GwwbDlQVCh1ZVxdcRFdOGxZPBQcGFl9XF0VQEgkdEg0VFgBTTF5QQhFCDx0STwAbQVNuU1NMEVoBHRJPBxdPEk9AUg1EXE4fEgwfUgEGSERYFxFGCwFTHxURBhZDUV5MHRIfGhZPGRcdFk5XF0FQEh4KHQ5aUENTD0JWTlpBTFVTNA9QARJAVxUXERAiAABPFRAaFkFdRA8dEkwOB01OUl5EFAQCGQYEXl9DX0ReT1FEXENfXhBUT1FNWFJNGllXWl4TCE40LhJYUhRRQ1NaSBMITk0/AAdSHxJdW0QPHRJMDgdNTlJeRBQEAhgAAF5fQ19EXk9RRFxDX14QVE9RTVhSTRpZV1peEwhONC4SWFIUUUNTWkgTCE5NPwAHUh8BRF9YXhMeTk0SG1ZIT0IaCwEYBAZWX0NfREJDUw9bWVlDXUxVU01WXk9RREZSQEIQVE8oMgleTwgPXFZAVBBUT1EjFQFPEkBbUExCEEJPUQ4AUFVTHAUOGwQHVltDX0RCX18NEF5DRUABTUlPVlBDUw9bQ0hcQUxVUzQpDzIO", KEY="nosotros-27-12", PREV_HASH="d05775f4a80dfdb389759cb8018d4cded1c6e8f7189e554e06601d521fdc7518";
+var COLS=["#FF8FC7","#E9C25A","#9FD8C3","#B7A9E0","#FFB38F","#BFE3F7","#F6E7C8"];
+function dec(b64){var bin=atob(b64),o=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)o[i]=bin.charCodeAt(i)^KEY.charCodeAt(i%KEY.length);return JSON.parse(new TextDecoder().decode(o));}
+var D=dec(PAYLOAD), offset=0, sim=null;
+function now(){return sim!==null?sim:Date.now()+offset;}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function hhmm(ms){return new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit"}).format(new Date(ms));}
+function pad(n){return (n<10?"0":"")+n;}
+document.getElementById("sub").textContent=D.intro;
+var list=document.getElementById("list"), btns=[];
+D.packs.forEach(function(p,i){
+  var b=el("button","pack");b.type="button";
+  var ic=el("div","ic",String(i+1));ic.style.background=COLS[i%COLS.length];
+  var tx=el("div","tx");tx.appendChild(el("div","nm",p.name));var st=el("div","st");tx.appendChild(st);
+  b.appendChild(ic);b.appendChild(tx);
+  b.insertAdjacentHTML("beforeend",'<svg class="lk" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9C3E6" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>');
+  b.addEventListener("click",function(){tap(i);});
+  list.appendChild(b);btns.push({b:b,st:st,p:p});
+});
+var tt;function toast(m){var t=document.getElementById("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on");},2600);}
+function tick(){
+  var n=now();
+  btns.forEach(function(x){
+    var open=n>=x.p.at, lk=x.b.querySelector(".lk");
+    x.b.classList.toggle("locked",!open);x.b.classList.toggle("ready",open);
+    if(open){x.st.textContent=(x.p.items.length?"¡Ya puedes abrirlo!":"Abierto");lk.style.display="none";x.b.setAttribute("aria-label",x.p.name+", abierto");}
+    else{var s=Math.ceil((x.p.at-n)/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;
+      x.st.innerHTML="Se abre a las "+hhmm(x.p.at)+" · faltan <b>"+(h?h+":":"")+pad(m)+":"+pad(ss)+"</b>";lk.style.display="";x.b.setAttribute("aria-label",x.p.name+", se abre a las "+hhmm(x.p.at));}
+  });
+}
+var dlg=document.getElementById("dlg"), urls=[];
+function closeD(){dlg.close();}
+document.getElementById("cl").addEventListener("click",closeD);
+dlg.addEventListener("close",function(){Array.prototype.forEach.call(document.querySelectorAll("#items video"),function(v){v.pause();});});
+function tap(i){
+  var p=D.packs[i];
+  if(now()>=p.at&&!p.items.length){toast("Este pack todavía se está preparando. Vuelve en un ratito.");return;}
+  if(now()<p.at){toast("Paciencia, Ale: este se abre a las "+hhmm(p.at)+".");return;}
+  document.getElementById("dk").textContent="PACK "+(i+1)+" DE "+D.packs.length;
+  document.getElementById("dt").textContent=p.name;
+  document.getElementById("di").textContent=p.intro||"";
+  var box=document.getElementById("items");box.innerHTML="";
+  p.items.forEach(function(it){
+    var c=el("div","it");c.appendChild(el("div","fr",(it.from||"").toUpperCase()));
+    if(it.video){var ld=el("div","ld","Cargando el vídeo…");c.appendChild(ld);loadVideo(it.video,c,ld,it.poster);}
+    if(it.text)c.appendChild(el("div","msg",it.text));
+    box.appendChild(c);
+  });
+  if(typeof dlg.showModal==="function")dlg.showModal();else dlg.setAttribute("open","");
+  document.getElementById("card").scrollTop=0;
+}
+var cache={};
+function loadVideo(src,c,ld){
+  (cache[src]?Promise.resolve(cache[src]):fetch(src).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(buf){
+    var a=new Uint8Array(buf),k=KEY,L=k.length,kb=new Uint8Array(L);for(var j=0;j<L;j++)kb[j]=k.charCodeAt(j);
+    for(var i=0;i<a.length;i++)a[i]^=kb[i%L];
+    return cache[src]=URL.createObjectURL(new Blob([a],{type:"video/mp4"}));
+  })).then(function(u){var v=document.createElement("video");v.controls=true;v.playsInline=true;v.setAttribute("playsinline","");v.preload="metadata";v.src=u+"#t=0.1";ld.replaceWith(v);})
+  .catch(function(){ld.textContent="No se ha podido cargar. Prueba a cerrar y abrir de nuevo.";});
+}
+async function preview(){
+  var q=new URLSearchParams(location.search),k=q.get("preview");if(!k||!crypto.subtle)return;
+  var h=Array.prototype.map.call(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(k))),function(b){return ("0"+b.toString(16)).slice(-2);}).join("");
+  if(h!==PREV_HASH)return;
+  var hr=q.get("hora"); sim=hr?Date.parse("2026-12-06T"+hr+":00+01:00"):D.packs[D.packs.length-1].at;
+  var pv=document.getElementById("pv");pv.classList.add("on");pv.textContent="Vista previa (solo Pablo): simulando las "+hhmm(sim)+". Cambia &hora=HH:MM en la dirección para probar otra hora.";
+}
+async function sync(){try{var r=await fetch(location.pathname+"?t="+Date.now(),{method:"HEAD",cache:"no-store"});var d=Date.parse(r.headers.get("Date"));if(!isNaN(d))offset=d-Date.now();}catch(e){}}
+(async function(){await preview();await sync();tick();setInterval(tick,1000);setInterval(sync,600000);})();
+})();
+</script>
+</body>
+</html>
